@@ -209,7 +209,10 @@ pub fn docker_router() -> Router {
         .route("/networks/prune", post(networks_prune_docker))
         .route("/networks/{id}", get(inspect_network_docker).delete(delete_network_docker))
         .route("/networks/{id}/connect", post(connect_network_docker))
-        .route("/networks/{id}/disconnect", post(disconnect_network_docker));
+        .route("/networks/{id}/disconnect", post(disconnect_network_docker))
+        .route("/build", post(super::build_api::build_image_docker))
+        .route("/session", post(super::build_api::buildkit_not_supported))
+        .route("/grpc", post(super::build_api::buildkit_not_supported));
 
     let versions = ["v1.40", "v1.41", "v1.42", "v1.43", "v1.44", "v1.45", "v1.46", "v1.47"];
     for v in versions {
@@ -541,7 +544,12 @@ async fn inspect_container_docker(Path(id): Path<String>) -> Response {
                     "ExitCode": c.exit_code.unwrap_or(0),
                     "Error": "",
                     "StartedAt": created,
-                    "FinishedAt": c.exited_at.as_deref().unwrap_or("0001-01-01T00:00:00Z")
+                    "FinishedAt": c.exited_at.as_deref().unwrap_or("0001-01-01T00:00:00Z"),
+                    "Health": {
+                        "Status": if c.status == "running" { "healthy" } else { "none" },
+                        "FailingStreak": 0,
+                        "Log": []
+                    }
                 },
                 "Image": c.image,
                 "Name": format!("/{}", c.id),

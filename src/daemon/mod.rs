@@ -1,3 +1,4 @@
+pub mod build_api;
 pub mod docker_api;
 pub mod native_api;
 pub mod zl_engine;
